@@ -17,6 +17,12 @@ COPY src ./src
 RUN bunx tsc -p server && bun run server:build
 
 FROM node:22-slim
+# Take the base image's latest security fixes on every deploy. The server never handles uploaded files and
+# has no Ghostscript (Render's Upload2Shell advisory, CVE-2026-125396); the build fails if it ever gets one.
+RUN apt-get update \
+  && apt-get upgrade -y --no-install-recommends \
+  && rm -rf /var/lib/apt/lists/* \
+  && ! dpkg -l | grep -qiE '^ii +(ghostscript|libgs[0-9])'
 WORKDIR /app
 ENV NODE_ENV=production PORT=8787
 COPY --from=build /app/dist-server/index.cjs ./index.cjs
